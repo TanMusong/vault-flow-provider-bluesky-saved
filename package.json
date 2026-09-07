@@ -1,0 +1,24 @@
+{
+  "name": "@vault-flow/vault-flow-provider-bluesky-saved",
+  "version": "1.0.0",
+  "description": "Vault Flow provider for Bluesky saved download",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@atproto/lex": "^0.3.8",
+    "@atproto/lex-password-session": "^0.2.2",
+    "@bsky/sdk": "^1.1.2",
+    "@vault-flow/provider-api": "^1.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "^6.0.3"
+  }
+}

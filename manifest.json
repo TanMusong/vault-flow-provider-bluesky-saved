@@ -1,0 +1,176 @@
+{
+  "id": "bluesky-saved",
+  "name": {
+    "zh-CN": "Bluesky收藏下载",
+    "zh-TW": "Bluesky收藏下載",
+    "en-US": "Bluesky Saved Download"
+  },
+  "description": {
+    "zh-CN": "将 Bluesky 收藏转化为下载任务流",
+    "zh-TW": "將 Bluesky 收藏轉化為下載任務流",
+    "en-US": "Convert Bluesky bookmarks to download tasks"
+  },
+  "site": {
+    "zh-CN": "Bluesky",
+    "zh-TW": "Bluesky",
+    "en-US": "Bluesky"
+  },
+  "icon": "assets/icon.webp",
+  "version": "https://github.com/TanMusong/vault-flow-provider-bluesky-saved/releases/latest/download/version.json",
+  "config": [
+    {
+      "key": "taskName",
+      "name": {
+        "zh-CN": "任务名称",
+        "zh-TW": "任務名稱",
+        "en-US": "Task Name"
+      },
+      "type": "text",
+      "immutable": true,
+      "default": "Task-{date}"
+    },
+    {
+      "key": "identifier",
+      "name": {
+        "zh-CN": "用户名",
+        "zh-TW": "用戶名",
+        "en-US": "Username"
+      },
+      "type": "text",
+      "password": true,
+      "placeholder": {
+        "zh-CN": "your-handle.bsky.social",
+        "zh-TW": "your-handle.bsky.social",
+        "en-US": "your-handle.bsky.social"
+      }
+    },
+    {
+      "key": "app_password",
+      "name": {
+        "zh-CN": "应用密码",
+        "zh-TW": "應用密碼",
+        "en-US": "App Password"
+      },
+      "type": "text",
+      "password": true,
+      "placeholder": {
+        "zh-CN": "xxxx-xxxx-xxxx-xxxx",
+        "zh-TW": "xxxx-xxxx-xxxx-xxxx",
+        "en-US": "xxxx-xxxx-xxxx-xxxx"
+      }
+    },
+    {
+      "key": "downloadPath",
+      "name": {
+        "zh-CN": "下载路径模板",
+        "zh-TW": "下載路徑模板",
+        "en-US": "Download Path Template"
+      },
+      "type": "text",
+      "default": "{type}/{task}/{author_id}_{author}",
+      "placeholder": {
+        "zh-CN": "{type}/{task}/{author_id}_{author}",
+        "zh-TW": "{type}/{task}/{author_id}_{author}",
+        "en-US": "{type}/{task}/{author_id}_{author}"
+      }
+    },
+    {
+      "key": "maxConcurrent",
+      "name": {
+        "zh-CN": "最大并发下载",
+        "zh-TW": "最大並行下載",
+        "en-US": "Max Concurrent Downloads"
+      },
+      "type": "number",
+      "default": 3
+    },
+    {
+      "key": "timeout",
+      "name": {
+        "zh-CN": "超时（秒）",
+        "zh-TW": "逾時（秒）",
+        "en-US": "Timeout (seconds)"
+      },
+      "type": "number",
+      "default": 60
+    },
+    {
+      "key": "maxRetries",
+      "name": {
+        "zh-CN": "最大重试次数",
+        "zh-TW": "最大重試次數",
+        "en-US": "Max Retries"
+      },
+      "type": "number",
+      "default": 3
+    },
+    {
+      "key": "proxyEnabled",
+      "name": {
+        "zh-CN": "代理",
+        "zh-TW": "代理",
+        "en-US": "Proxy"
+      },
+      "type": "checkbox",
+      "default": false,
+      "on": [
+        {
+          "key": "proxyType",
+          "name": {
+            "zh-CN": "代理类型",
+            "zh-TW": "代理類型",
+            "en-US": "Proxy Type"
+          },
+          "type": "select",
+          "default": "socks5",
+          "values": [
+            {
+              "key": "socks5",
+              "name": {
+                "zh-CN": "SOCKS5",
+                "zh-TW": "SOCKS5",
+                "en-US": "SOCKS5"
+              }
+            },
+            {
+              "key": "http",
+              "name": {
+                "zh-CN": "HTTP",
+                "zh-TW": "HTTP",
+                "en-US": "HTTP"
+              }
+            },
+            {
+              "key": "https",
+              "name": {
+                "zh-CN": "HTTPS",
+                "zh-TW": "HTTPS",
+                "en-US": "HTTPS"
+              }
+            }
+          ]
+        },
+        {
+          "key": "proxyHost",
+          "name": {
+            "zh-CN": "代理地址",
+            "zh-TW": "代理地址",
+            "en-US": "Proxy Host"
+          },
+          "type": "text",
+          "default": "127.0.0.1"
+        },
+        {
+          "key": "proxyPort",
+          "name": {
+            "zh-CN": "代理端口",
+            "zh-TW": "代理端口",
+            "en-US": "Proxy Port"
+          },
+          "type": "number",
+          "default": 7890
+        }
+      ]
+    }
+  ]
+}
