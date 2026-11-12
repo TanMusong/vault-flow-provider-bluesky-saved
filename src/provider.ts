@@ -188,7 +188,7 @@ export class BlueskySavedProvider implements VaultProvider {
         ctx.emitTaskProgress(totalProcessed, totalProcessed);
 
         if (bookmark.item?.$type === 'app.bsky.feed.defs#blockedPost' ||
-            bookmark.item?.$type === 'app.bsky.feed.defs#notFoundPost') {
+          bookmark.item?.$type === 'app.bsky.feed.defs#notFoundPost') {
           continue;
         }
 
@@ -200,6 +200,7 @@ export class BlueskySavedProvider implements VaultProvider {
         const postId = getRkeyFromUri(post.uri);
         const postUri = post.uri;
         if (ctx.hasSuccessfulDownloadRecord(postId)) {
+          await client.call(app.bsky.bookmark.deleteBookmark, { uri: postUri });
           continue;
         }
 
