@@ -44,7 +44,8 @@ export class BlueskySavedProvider implements VaultProvider {
       return { success: false, message: 'identifier and app_password are required' };
     }
 
-    if (!String(config.taskName ?? '').trim()) {
+    const taskName = String(config.taskName ?? '').trim();
+    if (!taskName) {
       return { success: false, message: 'taskName is required' };
     }
 
@@ -67,7 +68,7 @@ export class BlueskySavedProvider implements VaultProvider {
       ctx.storage.set(STORAGE_KEY_SESSION, session.session);
       ctx.storage.set(STORAGE_KEY_USER, user);
 
-      return { success: true, name: user.displayName || user.handle };
+      return { success: true, name: taskName };
     } catch (error: any) {
       return { success: false, message: `Login failed: ${error.message || error}` };
     }
