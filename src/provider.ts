@@ -44,6 +44,10 @@ export class BlueskySavedProvider implements VaultProvider {
       return { success: false, message: 'identifier and app_password are required' };
     }
 
+    if (!String(config.taskName ?? '').trim()) {
+      return { success: false, message: 'taskName is required' };
+    }
+
     try {
       const session = await PasswordSession.login({
         service: 'https://bsky.social',
