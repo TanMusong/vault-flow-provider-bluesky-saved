@@ -26,8 +26,7 @@
         "en-US": "Task Name"
       },
       "type": "text",
-      "immutable": true,
-      "default": "Task-{date}"
+      "immutable": true
     },
     {
       "key": "identifier",
