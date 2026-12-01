@@ -1,6 +1,6 @@
 {
   "name": "@vault-flow/vault-flow-provider-bluesky-saved",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Vault Flow provider for Bluesky saved download",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
