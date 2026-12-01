@@ -25,8 +25,7 @@
         "zh-TW": "任務名稱",
         "en-US": "Task Name"
       },
-      "type": "text",
-      "immutable": true
+      "type": "text"
     },
     {
       "key": "identifier",
