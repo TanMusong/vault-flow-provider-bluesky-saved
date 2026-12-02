@@ -1,5 +1,5 @@
 import type { VaultProvider, ProviderContext, DownloadFile, AddTaskResult, DeleteTaskResult, ExecuteTaskResult, TaskErrorResult } from '@vault-flow/provider-api';
-import { MediaType, FileStatus, DownloadStatus, TaskState } from '@vault-flow/provider-api';
+import { MediaType, FileStatus, TaskState } from '@vault-flow/provider-api';
 import { Client } from '@atproto/lex';
 import { PasswordSession, type SessionData } from '@atproto/lex-password-session';
 import { app } from '@bsky/sdk/lexicons';
@@ -20,11 +20,6 @@ function sanitizeDirName(name: string): string {
     .replace(/\.+$/, '')
     .replace(/\s+$/, '')
     .trim() || 'unknown';
-}
-
-function getDirname(filePath: string): string {
-  const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
-  return lastSlash === -1 ? '.' : filePath.substring(0, lastSlash);
 }
 
 function getRkeyFromUri(atUri: string): string {
@@ -87,7 +82,7 @@ export class BlueskySavedProvider implements VaultProvider {
   async executeTask(ctx: ProviderContext): Promise<ExecuteTaskResult> {
     const startTime = Date.now();
     const config = ctx.config;
-    const maxRetries = (config.maxRetries as number) || 3;
+    const maxRetries = 3; // fixed retry policy (config item removed)
 
     let activeUser = ctx.storage.get<BlueskyUser>(STORAGE_KEY_USER);
     let client: Client | undefined;
@@ -229,121 +224,58 @@ export class BlueskySavedProvider implements VaultProvider {
           author: sanitizeDirName(authorName),
         });
 
-        ctx.addDownloadRecord({
-          id: postId,
-          author: authorName,
-          authorId,
-          desc,
-          state: DownloadStatus.Downloading,
-          stateMessage: 'Downloading...',
-          files: files.map(f => ({
-            ...f,
-            fileStatus: FileStatus.Downloading,
-          })),
-          dataJson: {
-            downloadPath,
-            createdAt: post.indexedAt,
-            detailUrl: `https://bsky.app/profile/${authorId}/post/${postId}`,
-            raw: bookmark.item,
-          },
+        const unsubscribe = ctx.onDownloadEvent((ev) => {
+          if (ev.type === 'error') ctx.addLog('warn', `Download failed: ${ev.filename} — ${ev.message}`);
+          else if (ev.type === 'wait') ctx.addLog('info', `Download queued: ${ev.filename}`);
         });
-
-        let downloadFailed = false;
-        for (const file of files) {
-          let fileSuccess = false;
-          const filePath = ctx.path.join(ctx.downloadDir, downloadPath, file.filename);
-          const dirPath = getDirname(filePath);
-          ctx.fs.mkdirSync(dirPath, { recursive: true });
-
-          for (let retry = 0; retry <= maxRetries; retry++) {
-            try {
-              let response: Awaited<ReturnType<typeof fetch>>;
-
-              const videoFile = file as any;
-              if (videoFile.authorDid && videoFile.cid) {
-                response = await fetch(
-                  `https://bsky.social/xrpc/com.atproto.sync.getBlob?did=${videoFile.authorDid}&cid=${videoFile.cid}`
-                );
-              } else {
-                response = await fetch(file.url);
-              }
-              if (!response.ok) throw new Error(`HTTP ${response.status}`);
-              if (!response.body) throw new Error('empty response body');
-
-              // Stream to disk chunk by chunk — buffering whole media files in
-              // memory OOM-killed the host process on small machines.
-              ctx.fs.writeFileSync(filePath, new Uint8Array(0));
-              const reader = response.body.getReader();
-              let received = 0;
-              for (; ;) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                if (value && value.length) {
-                  ctx.fs.appendFileSync(filePath, value);
-                  received += value.length;
-                }
-              }
-
-              const updatedFile: DownloadFile = {
-                ...file,
-                fileSize: received,
-                fileStatus: FileStatus.Success,
+        try {
+          // All transfers run in the core (bounded concurrency, retries and
+          // record writing) — this provider only describes what to download.
+          const result = await ctx.download({
+            postId,
+            author: authorName,
+            authorId,
+            desc,
+            files: files.map((f) => {
+              const videoFile = f as any;
+              const urls = videoFile.authorDid && videoFile.cid
+                ? [`https://bsky.social/xrpc/com.atproto.sync.getBlob?did=${videoFile.authorDid}&cid=${videoFile.cid}`]
+                : [f.url].filter(Boolean);
+              return {
+                type: f.type,
+                filename: f.filename,
+                urls,
+                savePath: ctx.path.join(ctx.downloadDir, downloadPath, f.filename),
               };
-
-              ctx.updateDownloadRecord(postId, {
-                files: [updatedFile],
-              });
-
-              ctx.emitDownloadProgress(postId, [updatedFile]);
-
-              fileSuccess = true;
-              break;
-            } catch (error: any) {
-              if (retry === maxRetries) {
-                ctx.addLog('error', `Failed to download ${file.filename}: ${error.message}`);
-              } else {
-                await new Promise(r => setTimeout(r, 1000 * (retry + 1)));
-              }
-            }
-          }
-
-          if (!fileSuccess) {
-            // Drop the partial file of a failed attempt.
-            ctx.fs.writeFileSync(filePath, new Uint8Array(0));
-            downloadFailed = true;
-            const failedFile: DownloadFile = {
-              ...file,
-              fileStatus: FileStatus.Failed,
-            };
-            ctx.updateDownloadRecord(postId, {
-              state: DownloadStatus.Failed,
-              stateMessage: 'Download failed',
-              files: [failedFile],
-            });
-          }
-        }
-
-        if (downloadFailed) {
-          totalFailed++;
-        } else {
-          totalDownloaded++;
-          ctx.updateDownloadRecord(postId, {
-            state: DownloadStatus.Success,
-            stateMessage: 'Completed',
+            }),
+            dataJson: {
+              downloadPath,
+              createdAt: post.indexedAt,
+              detailUrl: `https://bsky.app/profile/${authorId}/post/${postId}`,
+              raw: bookmark.item,
+            },
           });
 
-          for (let retry = 0; retry <= maxRetries; retry++) {
-            try {
-              await client.call(app.bsky.bookmark.deleteBookmark, { uri: postUri });
-              break;
-            } catch (error: any) {
-              if (retry === maxRetries) {
-                ctx.addLog('warn', `Failed to delete bookmark ${postUri}: ${error.message}`);
-              } else {
-                await new Promise(r => setTimeout(r, 1000 * (retry + 1)));
+          if (result.success) {
+            totalDownloaded++;
+            for (let retry = 0; retry <= maxRetries; retry++) {
+              try {
+                await client.call(app.bsky.bookmark.deleteBookmark, { uri: postUri });
+                break;
+              } catch (error: any) {
+                if (retry === maxRetries) {
+                  ctx.addLog('warn', `Failed to delete bookmark ${postUri}: ${error.message}`);
+                } else {
+                  await new Promise(r => setTimeout(r, 1000 * (retry + 1)));
+                }
               }
             }
+          } else {
+            totalFailed++;
+            ctx.addLog('warn', `Download failed: ${postId} | failed files: ${result.files.filter(f => !f.success).map(f => f.filename).join(', ')}`);
           }
+        } finally {
+          unsubscribe();
         }
       }
     }

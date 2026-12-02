@@ -73,36 +73,6 @@
       }
     },
     {
-      "key": "maxConcurrent",
-      "name": {
-        "zh-CN": "最大并发下载",
-        "zh-TW": "最大並行下載",
-        "en-US": "Max Concurrent Downloads"
-      },
-      "type": "number",
-      "default": 3
-    },
-    {
-      "key": "timeout",
-      "name": {
-        "zh-CN": "超时（秒）",
-        "zh-TW": "逾時（秒）",
-        "en-US": "Timeout (seconds)"
-      },
-      "type": "number",
-      "default": 60
-    },
-    {
-      "key": "maxRetries",
-      "name": {
-        "zh-CN": "最大重试次数",
-        "zh-TW": "最大重試次數",
-        "en-US": "Max Retries"
-      },
-      "type": "number",
-      "default": 3
-    },
-    {
       "key": "proxyEnabled",
       "name": {
         "zh-CN": "代理",
