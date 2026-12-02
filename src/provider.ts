@@ -251,33 +251,42 @@ export class BlueskySavedProvider implements VaultProvider {
         let downloadFailed = false;
         for (const file of files) {
           let fileSuccess = false;
+          const filePath = ctx.path.join(ctx.downloadDir, downloadPath, file.filename);
+          const dirPath = getDirname(filePath);
+          ctx.fs.mkdirSync(dirPath, { recursive: true });
 
           for (let retry = 0; retry <= maxRetries; retry++) {
             try {
-              let buffer: Buffer;
+              let response: Awaited<ReturnType<typeof fetch>>;
 
               const videoFile = file as any;
               if (videoFile.authorDid && videoFile.cid) {
-                const blobResponse = await fetch(
+                response = await fetch(
                   `https://bsky.social/xrpc/com.atproto.sync.getBlob?did=${videoFile.authorDid}&cid=${videoFile.cid}`
                 );
-                if (!blobResponse.ok) throw new Error(`HTTP ${blobResponse.status}`);
-                buffer = Buffer.from(await blobResponse.arrayBuffer());
               } else {
-                const response = await fetch(file.url);
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                buffer = Buffer.from(await response.arrayBuffer());
+                response = await fetch(file.url);
               }
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              if (!response.body) throw new Error('empty response body');
 
-              const filePath = ctx.path.join(ctx.downloadDir, downloadPath, file.filename);
-              const dirPath = getDirname(filePath);
-
-              ctx.fs.mkdirSync(dirPath, { recursive: true });
-              ctx.fs.writeFileSync(filePath, buffer as unknown as string);
+              // Stream to disk chunk by chunk — buffering whole media files in
+              // memory OOM-killed the host process on small machines.
+              ctx.fs.writeFileSync(filePath, new Uint8Array(0));
+              const reader = response.body.getReader();
+              let received = 0;
+              for (; ;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (value && value.length) {
+                  ctx.fs.appendFileSync(filePath, value);
+                  received += value.length;
+                }
+              }
 
               const updatedFile: DownloadFile = {
                 ...file,
-                fileSize: buffer.length,
+                fileSize: received,
                 fileStatus: FileStatus.Success,
               };
 
@@ -299,6 +308,8 @@ export class BlueskySavedProvider implements VaultProvider {
           }
 
           if (!fileSuccess) {
+            // Drop the partial file of a failed attempt.
+            ctx.fs.writeFileSync(filePath, new Uint8Array(0));
             downloadFailed = true;
             const failedFile: DownloadFile = {
               ...file,
