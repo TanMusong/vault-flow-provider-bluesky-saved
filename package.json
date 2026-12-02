@@ -15,7 +15,7 @@
     "@atproto/lex": "^0.3.8",
     "@atproto/lex-password-session": "^0.2.2",
     "@bsky/sdk": "^1.1.2",
-    "@vault-flow/provider-api": "^1.0.8"
+    "@vault-flow/provider-api": "^1.0.10"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
